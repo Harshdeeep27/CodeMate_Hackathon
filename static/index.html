@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Python Web Terminal</title>
+<style>
+body {
+    background: #121212;
+    color: #e0e0e0;
+    font-family: 'Courier New', monospace;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    height: 100vh;
+}
+
+#terminal {
+    width: 100%;
+    max-width: 900px;
+    margin: 20px;
+    background: #1e1e1e;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+#output {
+    white-space: pre-wrap;
+    overflow-y: auto;
+    max-height: 70vh;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    background: #252525;
+}
+
+input {
+    width: 100%;
+    background: #1e1e1e;
+    color: #e0e0e0;
+    border: 1px solid #333;
+    outline: none;
+    font-family: monospace;
+    font-size: 16px;
+    padding: 8px;
+    border-radius: 5px;
+}
+
+.error {
+    color: #ff4d4f;
+    font-weight: bold;
+}
+
+.prompt {
+    color: #4dfc8a;
+    font-weight: bold;
+}
+
+.command {
+    color: #61dafb;
+}
+</style>
+</head>
+<body>
+<div id="terminal">
+    <div id="output"></div>
+    <input id="input" type="text" autofocus placeholder="Type a command and press Enter">
+</div>
+
+<script>
+const outputArea = document.getElementById("output");
+const inputBox = document.getElementById("input");
+let commandHistory = [];
+let historyIndex = -1;
+
+function appendOutput(text, type="normal") {
+    const span = document.createElement('span');
+    span.textContent = text + "\n";
+    if(type === "error") span.classList.add('error');
+    if(type === "prompt") span.classList.add('prompt');
+    if(type === "command") span.classList.add('command');
+    outputArea.appendChild(span);
+    outputArea.scrollTop = outputArea.scrollHeight;
+}
+
+function getPrompt() {
+    const cwdText = localStorage.getItem("cwd") || "/";
+    return `> ${cwdText}> `;
+}
+
+inputBox.addEventListener("keydown", async function(e) {
+    if(e.key === "ArrowUp") {
+        if(commandHistory.length === 0) return;
+        historyIndex = (historyIndex <= 0) ? commandHistory.length-1 : historyIndex-1;
+        inputBox.value = commandHistory[historyIndex];
+    } else if(e.key === "ArrowDown") {
+        if(commandHistory.length === 0) return;
+        historyIndex = (historyIndex >= commandHistory.length-1) ? 0 : historyIndex+1;
+        inputBox.value = commandHistory[historyIndex];
+    } else if(e.key === "Enter") {
+        const cmd = inputBox.value.trim();
+        if(!cmd) return;
+        inputBox.value = "";
+        commandHistory.push(cmd);
+        historyIndex = commandHistory.length;
+
+        appendOutput(getPrompt(), "prompt");
+        appendOutput(cmd, "command");
+
+        try {
+            const response = await fetch("/run", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ command: cmd })
+            });
+            const res = await response.json();
+
+            if(res.success) {
+                if(res.output) {
+                    appendOutput(res.output);
+                    if(res.cwd) localStorage.setItem("cwd", res.cwd);
+                }
+            } else {
+                appendOutput(res.error, "error");
+            }
+        } catch(err) {
+            appendOutput(`Error: ${err}`, "error");
+        }
+    }
+});
+appendOutput(getPrompt(), "prompt");
+</script>
+</body>
+</html>
