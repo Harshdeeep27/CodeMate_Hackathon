@@ -3,3 +3,5 @@ uvicorn
 psutil
 pyreadline3
 requests
+python-dotenv
+fastapi

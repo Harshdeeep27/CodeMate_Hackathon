@@ -5,8 +5,11 @@ import glob
 import psutil
 import requests
 from typing import Dict, Any
+from dotenv import load_dotenv
 
-GEMINI_API_KEY = "AIzaSyDPGa35K1j49qbYkv0oWEIKrfCJ3KX9gAIAIzaSyCtNMOIRkK3qd0MV3kkBCeCDRjiferBZjg"
+# Load environment variables
+load_dotenv()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 class TerminalError(Exception):
     pass
@@ -181,19 +184,42 @@ class TerminalBackend:
             "X-Goog-Api-Key": GEMINI_API_KEY
         }
         data = {
-            "instructions": f"Convert this instruction to a Linux command: {prompt}",
-            "temperature": 0
+            "contents": [{
+                "parts": [{
+                    "text": f"Convert this instruction to a Linux command: {prompt}. Provide only the command without any explanation."
+                }]
+            }],
+            "generationConfig": {
+                "temperature": 0.1,
+                "maxOutputTokens": 100
+            }
         }
         try:
             r = requests.post(url, headers=headers, json=data)
             r.raise_for_status()
             resp = r.json()
+            
+            if not resp:
+                return "Error: Empty response from AI service"
+                
+            if "error" in resp:
+                error_msg = resp["error"].get("message", "Unknown error occurred")
+                return f"AI service error: {error_msg}"
+                
             if "candidates" in resp and resp["candidates"]:
-                command_text = resp["candidates"][0].get("output", "")
-                return command_text.strip()
-            return "AI did not return a command."
+                candidate = resp["candidates"][0]
+                if "content" in candidate and "parts" in candidate["content"]:
+                    command_text = candidate["content"]["parts"][0]["text"]
+                    return command_text.strip()
+                return "Error: Unexpected response format from AI service"
+            return "AI service did not return any suggestions"
+            
+        except requests.exceptions.RequestException as e:
+            return f"Network error while contacting AI service: {str(e)}"
+        except ValueError as e:
+            return f"Error parsing AI service response: {str(e)}"
         except Exception as e:
-            return f"AI execution error: {e}"
+            return f"Unexpected error in AI processing: {str(e)}"
 
     def cmd_ai(self, args):
         if not args:
