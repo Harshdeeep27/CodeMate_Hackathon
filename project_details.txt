@@ -1,0 +1,4 @@
+Project Name: CodeMate Chat Terminal
+GitHub Repository: https://github.com/Harshdeeep27/CodeMate_Hackathon.git
+Description: A web-based Python terminal with AI integration. Execute commands, manage files, and get AI suggestions directly in your browser.
+Tech Stack: HTML, CSS, JavaScript (Frontend), Python (Backend), Google Gemini API (AI)

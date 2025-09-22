@@ -1,6 +1,7 @@
 import logging
+import os
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from terminal_backend import TerminalBackend
@@ -20,6 +21,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Serve static files
 app.mount("/static", StaticFiles(directory="static", html=True), name="static")
 
 @app.post("/run")
@@ -33,4 +35,7 @@ async def run_command(req: Request):
 
 @app.get("/")
 async def root():
-    return JSONResponse({"message": "Go to /static/index.html to use the terminal"})
+    index_path = os.path.join("static", "index.html")
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
+    return JSONResponse({"message": "index.html not found in /static"})

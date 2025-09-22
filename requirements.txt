@@ -2,3 +2,4 @@ fastapi
 uvicorn
 psutil
 pyreadline3
+requests
